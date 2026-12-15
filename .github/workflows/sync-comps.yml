@@ -10,8 +10,6 @@ permissions:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    container:
-      image: fedora:45
 
     steps:
       - name: Checkout repository
@@ -21,16 +19,13 @@ jobs:
 
       - name: Install dependencies
         run: |
-          dnf install -y python3-libcomps python3-pyyaml git
-
-      - name: Regenerate package manifests
-        working-directory: repo
-        run: |
-          python3 comps-sync.py --save comps-f45.xml.in
+          docker run --rm -v "$GITHUB_WORKSPACE/repo:/repo" -w /repo fedora:45 sh -c "dnf install -y python3-libcomps python3-pyyaml git && python3 comps-sync.py --save comps-f45.xml.in"
 
       - name: Commit generated manifests
-        working-directory: repo
         run: |
+          cd "$GITHUB_WORKSPACE/repo"
+          pwd
+          git status
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add packages/
