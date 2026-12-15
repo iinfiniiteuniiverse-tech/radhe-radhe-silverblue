@@ -32,18 +32,16 @@ jobs:
             bash -euxo pipefail -c '
               dnf install -y rpm-ostree skopeo selinux-policy-targeted
 
-              # Keep password files private; allow root-only access
-              chmod 600 /etc/shadow /etc/gshadow
-
               id
               ls -l /etc/passwd /etc/group /etc/shadow /etc/gshadow
               grep CapEff /proc/self/status
 
+              SYSTEMD_SYSUSERS_BYPASS=1 \
               rpm-ostree compose image \
-                --initialize \
-                --format=ociarchive \
-                silverblue.yaml \
-                /tmp/radhe-radhe.ociarchive
+               --initialize \
+               --format=ociarchive \
+               silverblue.yaml \
+               /tmp/radhe-radhe.ociarchive
 
               printf "%s" "$GH_TOKEN" | \
                 skopeo login \
