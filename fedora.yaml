@@ -12,7 +12,6 @@ packages:
   - fedora-workstation-repositories
   # Must be included in the image until we figure out how to transistion users
   # to the Flatpak'ed one. See: https://forge.fedoraproject.org/atomic-desktops/tracker/issues/3
-  - firefox
   # Allow downstreams to use an alternative
   - toolbox
 
