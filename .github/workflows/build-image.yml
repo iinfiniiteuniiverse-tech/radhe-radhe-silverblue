@@ -33,7 +33,7 @@ jobs:
               dnf install -y rpm-ostree skopeo
 
               rpm-ostree compose image \
-                --initialize-mode=if-not-exists \
+                --initialize \
                 --format=ociarchive \
                 silverblue.yaml \
                 /tmp/radhe-radhe.ociarchive
