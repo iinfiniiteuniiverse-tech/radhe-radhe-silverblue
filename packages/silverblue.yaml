@@ -24,8 +24,6 @@ packages:
   - gnome-settings-daemon
   - gnome-shell
   - gnome-software
-  - gnome-system-monitor
-  - gnome-user-docs
   - gnome-user-share
   - gst-thumbnailers
   - gvfs-afc
@@ -52,4 +50,3 @@ packages:
   - xdg-desktop-portal-gnome
   - xdg-desktop-portal-gtk
   - xdg-user-dirs-gtk
-  - yelp
