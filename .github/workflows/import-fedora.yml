@@ -1,0 +1,36 @@
+
+name: Import Fedora Silverblue Source
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout destination repository
+        uses: actions/checkout@v4
+
+      - name: Clone official Fedora source
+        run: |
+          git clone --depth 1 --branch f45 \
+            https://forge.fedoraproject.org/atomic-desktops/config.git upstream
+
+      - name: Copy Fedora source files
+        run: |
+          rsync -a --delete \
+            --exclude='.git/' \
+            --exclude='.github/workflows/import-fedora.yml' \
+            upstream/ ./
+
+      - name: Commit and push imported source
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Import official Fedora Silverblue f45 source" || echo "No changes"
+          git push
