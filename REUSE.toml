@@ -1,0 +1,21 @@
+version = 1
+
+[[annotations]]
+path = [
+  "*.repo",
+  "*.yaml",
+  ".fmf/version",
+  ".gitignore",
+  "README.md",
+  "bootc/**",
+  "ci/*",
+  "comps-sync-exclude-list.yml",
+  "files/**",
+  "group",
+  "packages/*.yaml",
+  "passwd",
+]
+SPDX-FileCopyrightText = [
+    "Fedora Atomic Desktops maintainers",
+]
+SPDX-License-Identifier = "MIT"

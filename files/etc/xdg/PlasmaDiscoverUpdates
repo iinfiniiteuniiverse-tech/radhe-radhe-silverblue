@@ -1,0 +1,3 @@
+[Global]
+UseUnattendedUpdates=true
+RequiredNotificationInterval=604800

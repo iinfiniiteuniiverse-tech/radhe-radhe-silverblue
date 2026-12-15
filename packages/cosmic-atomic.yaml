@@ -1,0 +1,18 @@
+# DO NOT EDIT! This content is generated from comps-sync.py
+packages:
+  - ark
+  - cosmic-edit
+  - cosmic-files
+  - cosmic-initial-setup
+  - cosmic-player
+  - cosmic-session
+  - cosmic-store
+  - cosmic-term
+  - flatpak
+  - gnome-disk-utility
+  - gnome-system-monitor
+  - mesa-dri-drivers
+  - mesa-vulkan-drivers
+  - pam_oo7
+  - plymouth-system-theme
+  - system-config-printer

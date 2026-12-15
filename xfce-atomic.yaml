@@ -1,0 +1,18 @@
+metadata:
+  summary: "Fedora Xfce Atomic"
+
+variables:
+  variant: "xfce-atomic"
+
+include:
+  - common.yaml
+  - packages/xfce-atomic.yaml
+
+packages:
+  # Portals for Flatpak
+  - xdg-desktop-portal-gtk
+
+# Kept in the leaf manifest as they are overwritten by Pungi in composes
+repos:
+  - fedora
+  - updates

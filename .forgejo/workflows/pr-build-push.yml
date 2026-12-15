@@ -1,0 +1,135 @@
+# SPDX-FileCopyrightText: Fedora Atomic Desktops maintainers
+# SPDX-License-Identifier: MIT
+
+# Keep the name short to make it more readable in the web interface.
+name: "Compose"
+
+# The workflow generates the compose to use by default based on the target
+# branch. Set the env var below to override it temporarily if needed.
+# env:
+#   COMPOSE: ""
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+# Group workflows by head_ref to support pull_request_target and cancel in
+# progress workflow runs.
+concurrency:
+  group: ${{ forgejo.workflow }}-${{ forgejo.head_ref }}
+  cancel-in-progress: true
+
+# Jobs are currently using a fork of the testing-farm action.
+# See: https://forge.fedoraproject.org/ci/testing-farm/issues/13
+
+jobs:
+  generate:
+    runs-on: "testing-farm"
+    outputs:
+      compose: "${{ steps.generate.outputs.COMPOSE }}"
+      compose_id: "${{ steps.generate.outputs.COMPOSE_ID }}"
+      releasever: "${{ steps.generate.outputs.RELEASEVER }}"
+    steps:
+      - name: "Generate COMPOSE, COMPOSE_ID and RELEASEVER"
+        id: "generate"
+        run: |
+          set -euxo pipefail
+
+          if [[ -z ${COMPOSE:+x} ]]; then
+            if [[ "${BASE_REF}" == "main" ]]; then
+              COMPOSE="Fedora-Rawhide"
+            else
+              COMPOSE="Fedora-${BASE_REF#f}"
+            fi
+          fi
+          echo "COMPOSE=${COMPOSE}" >> $FORGEJO_OUTPUT
+
+          if [[ "${BASE_REF}" == "main" ]]; then
+            RELEASEVER="rawhide"
+          else
+            RELEASEVER="${BASE_REF#f}"
+          fi
+          echo "RELEASEVER=${RELEASEVER}" >> $FORGEJO_OUTPUT
+
+          COMPOSE_ID="$(date '+%Y%m%d.0')-pr${PR_ID}-$(echo g${GIT_SHA} | cut -c 1-8)"
+          echo "COMPOSE_ID=${COMPOSE_ID}" >> $FORGEJO_OUTPUT
+        env:
+          COMPOSE: "${{ env.COMPOSE }}"
+          BASE_REF: "${{ forgejo.base_ref }}"
+          PR_ID: "${{ forgejo.event.number }}"
+          GIT_SHA: "${{ forgejo.event.pull_request.head.sha }}"
+
+  comment:
+    needs:
+      - "generate"
+    runs-on: "docker"
+    steps:
+      - name: "Post comment with instructions to fetch container images"
+        env:
+          COMPOSE_ID: "${{ needs.generate.outputs.compose_id }}"
+          PR_ID: "${{ forgejo.event.number }}"
+          RELEASEVER: "${{ needs.generate.outputs.releasever }}"
+        run: |
+          set -euo pipefail
+
+          comment='Bootable container images built from this PR will be available from the '
+          comment+='[fedora-atomic-desktops-devel organisation on quay.io](https://quay.io/organization/fedora-atomic-desktops-devel). '
+          comment+='The container images expire in a week. '
+          comment+='Push an update to this PR to trigger a new build.\n'
+          comment+='<details>'
+          comment+='<summary>Commands to switch to the images.</summary>\n\n'
+          for variant in 'silverblue' 'kinoite' 'kinoite-mobile' 'sway-atomic' 'budgie-atomic' 'cosmic-atomic'; do
+            comment+='```\n'
+            comment+="sudo bootc switch quay.io/fedora-atomic-desktops-devel/${variant}:${RELEASEVER}.${COMPOSE_ID}-x86_64\n"
+            comment+='```\n'
+          done
+          comment+='Replace `x86_64` with `aarch64` as needed.\n'
+          comment+='</details>'
+
+          curl \
+              "${FORGEJO_API_URL}/repos/${FORGEJO_REPOSITORY}/issues/${PR_ID}/comments" \
+              --request POST \
+              --header "accept: application/json" \
+              --header "Content-Type: application/json" \
+              --header "Authorization: token ${FORGEJO_TOKEN}" \
+              --data "{ \"body\": \"${comment}\"}"
+
+  build:
+    runs-on: "testing-farm"
+    needs:
+      - "generate"
+    strategy:
+      fail-fast: false
+      matrix:
+        variant:
+          - name: "silverblue"
+            arch: "x86_64"
+          - name: "silverblue"
+            arch: "aarch64"
+          - name: "kinoite"
+            arch: "x86_64"
+          - name: "kinoite"
+            arch: "aarch64"
+          - name: "sway-atomic"
+            arch: "x86_64"
+          - name: "budgie-atomic"
+            arch: "x86_64"
+          - name: "cosmic-atomic"
+            arch: "x86_64"
+          - name: "cosmic-atomic"
+            arch: "aarch64"
+          - name: "base-atomic"
+            arch: "x86_64"
+          - name: "base-atomic"
+            arch: "aarch64"
+    steps:
+      - uses: "https://forge.fedoraproject.org/atomic-desktops/ci-testing-farm@main"
+        with:
+          api_key: "${{ secrets.TESTING_FARM_API_TOKEN }}"
+          compose: "${{ needs.generate.outputs.compose }}"
+          arch: "${{ matrix.variant.arch }}"
+          plan: "compose/${{ matrix.variant.name }}"
+          env1: "COMPOSE_ID=${{ needs.generate.outputs.compose_id }}"
+          env2: "QUAY_EXPIRES_AFTER=1w"
+          secret1: "CI_REGISTRY_USER=${{ secrets.CI_REGISTRY_USER }}"
+          secret2: "CI_REGISTRY_PASSWORD=${{ secrets.CI_REGISTRY_PASSWORD }}"

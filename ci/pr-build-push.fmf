@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: Fedora Atomic Desktops maintainers
+# SPDX-License-Identifier: MIT
+
+summary: "Build and push a bootable container image for an Atomic Desktop"
+
+duration: 60m
+
+require:
+  - file
+  - git-core
+  - jq
+  - just
+  - ostree
+  - python3-pyyaml
+  - rpm-ostree
+  - selinux-policy-targeted
+  - skopeo
+
+/compose-upload:
+  test: just compose-upload $COMPOSE_IMAGE

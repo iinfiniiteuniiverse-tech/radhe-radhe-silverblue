@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: Fedora Atomic Desktops maintainers
+# SPDX-License-Identifier: MIT
+
+discover:
+  how: fmf
+execute:
+  how: tmt
+
+/compose:
+  discover+:
+    test: /compose-upload
+  environment:
+    REGISTRY: "quay.io"
+    RELEASE_REPO: "fedora-atomic-desktops-devel"
+
+  /base-atomic:
+    environment+:
+      COMPOSE_IMAGE: base-atomic
+  /silverblue:
+    environment+:
+      COMPOSE_IMAGE: silverblue
+  /kinoite:
+    environment+:
+      COMPOSE_IMAGE: kinoite
+  /kinoite-mobile:
+    environment+:
+      COMPOSE_IMAGE: kinoite-mobile
+  /sway-atomic:
+    environment+:
+      COMPOSE_IMAGE: sway-atomic
+  /budgie-atomic:
+    environment+:
+      COMPOSE_IMAGE: budgie-atomic
+  /cosmic-atomic:
+    environment+:
+      COMPOSE_IMAGE: cosmic-atomic
