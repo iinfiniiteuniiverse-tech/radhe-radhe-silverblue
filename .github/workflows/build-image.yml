@@ -32,11 +32,8 @@ jobs:
             bash -euxo pipefail -c '
               dnf install -y rpm-ostree skopeo selinux-policy-targeted
 
-              id
-              ls -l /etc/passwd /etc/group /etc/shadow /etc/gshadow
-              grep CapEff /proc/self/status
+              chmod o+r /etc/gshadow
 
-              SYSTEMD_SYSUSERS_BYPASS=1 \
               rpm-ostree compose image \
                --initialize \
                --format=ociarchive \
