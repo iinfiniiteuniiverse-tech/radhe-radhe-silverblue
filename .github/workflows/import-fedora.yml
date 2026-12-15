@@ -14,6 +14,8 @@ jobs:
     steps:
       - name: Checkout destination repository
         uses: actions/checkout@v4
+        with:
+          path: destination
 
       - name: Clone official Fedora source
         run: |
@@ -25,9 +27,10 @@ jobs:
           rsync -a --delete \
             --exclude='.git/' \
             --exclude='.github/workflows/import-fedora.yml' \
-            upstream/ ./
+            upstream/ destination/
 
       - name: Commit and push imported source
+        working-directory: destination
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
