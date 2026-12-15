@@ -30,7 +30,7 @@ jobs:
             -e GH_USER \
             fedora:45 \
             bash -euxo pipefail -c '
-              dnf install -y rpm-ostree skopeo
+              dnf install -y rpm-ostree skopeo selinux-policy-targeted
 
               rpm-ostree compose image \
                 --initialize \
