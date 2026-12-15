@@ -1,0 +1,50 @@
+
+name: Build Fedora 45 Bootc Image
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          path: repo
+
+      - name: Compose and publish OCI image
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_USER: ${{ github.actor }}
+        run: |
+          docker run --rm --privileged \
+            -v "$GITHUB_WORKSPACE/repo:/repo" \
+            -w /repo \
+            -e GH_TOKEN \
+            -e GH_USER \
+            fedora:45 \
+            bash -euxo pipefail -c '
+              dnf install -y rpm-ostree skopeo
+
+              rpm-ostree compose image \
+                --initialize-mode=if-not-exists \
+                --format=ociarchive \
+                silverblue.yaml \
+                /tmp/radhe-radhe.ociarchive
+
+              printf "%s" "$GH_TOKEN" | \
+                skopeo login \
+                  --username "$GH_USER" \
+                  --password-stdin \
+                  ghcr.io
+
+              skopeo copy \
+                oci-archive:/tmp/radhe-radhe.ociarchive \
+                docker://ghcr.io/iinfiniiteuniiverse-tech/radhe-radhe-silverblue:latest
+            '
