@@ -32,7 +32,7 @@ jobs:
             bash -euxo pipefail -c '
               dnf install -y rpm-ostree skopeo selinux-policy-targeted
 
-              chmod 644 /etc/gshadow
+              chmod 644 /etc/shadow /etc/gshadow
 
               rpm-ostree compose image \
                --initialize \
