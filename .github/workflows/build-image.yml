@@ -38,8 +38,10 @@ jobs:
 
               image_ref=ghcr.io/iinfiniiteuniiverse-tech/radhe-radhe-silverblue:latest
 
-              # Package scripts cannot read /etc/gshadow in the nested build sandbox.
-              SYSTEMD_SYSUSERS_BYPASS=1 \
+              # rpm-ostree sanitizes the environment before launching bubblewrap.
+              cp /repo/iso/bwrap-sysusers-wrapper.sh /usr/sbin/bwrap
+              chmod 0755 /usr/sbin/bwrap
+
               rpm-ostree compose image \
                --initialize \
                --format=ociarchive \
