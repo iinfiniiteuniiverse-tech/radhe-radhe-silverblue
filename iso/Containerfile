@@ -1,0 +1,63 @@
+FROM localhost/radhe-radhe-silverblue:latest
+
+ARG IMAGE_REF
+
+RUN SYSTEMD_SYSUSERS_BYPASS=1 dnf5 install -qy \
+    anaconda \
+    anaconda-install-img-deps \
+    anaconda-dracut \
+    dracut-config-generic \
+    dracut-network \
+    net-tools \
+    grub2-efi-x64-cdboot \
+    plymouth \
+    default-fonts-core-sans \
+    xorrisofs \
+    squashfs-tools \
+    implantisomd5 \
+    jq && \
+    dnf5 clean all
+
+RUN mkdir -p /boot/efi && cp -ra /usr/lib/efi/*/*/EFI /boot/efi
+
+RUN mkdir -p /usr/lib/image-builder/bootc && \
+    cat > /usr/lib/image-builder/bootc/iso.yaml <<'EOF'
+label: "Radhe-Radhe-Silverblue"
+grub2:
+  timeout: 5
+  entries:
+    - name: "Install Radhe-Radhe Silverblue"
+      linux: "${kernelpath} ${root} inst.graphical"
+      initrd: "${initrdpath}"
+EOF
+
+RUN mkdir -p /usr/share/anaconda && \
+    printf 'bootc --source-imgref containers-storage:%s --target-imgref %s\n' \
+        "$IMAGE_REF" "$IMAGE_REF" \
+        > /usr/share/anaconda/interactive-defaults.ks
+
+RUN echo "install:x:0:0:root:/root:/usr/libexec/anaconda/run-anaconda" >> /etc/passwd && \
+    echo "install::14438:0:99999:7:::" >> /etc/shadow && \
+    passwd -d root
+
+RUN mv /usr/share/anaconda/list-harddrives-stub /usr/bin/list-harddrives && \
+    mv /usr/share/dnf5/repos.d /etc/anaconda.repos.d && \
+    ln -sfn /lib/systemd/system/anaconda.target /etc/systemd/system/default.target && \
+    rm -f /usr/lib/systemd/system-generators/systemd-gpt-auto-generator && \
+    ln -s /usr/lib/systemd/system/anaconda-shell@.service /usr/lib/systemd/system/autovt@.service
+
+RUN mkdir -p /usr/lib/systemd/logind.conf.d && \
+    printf '[Login]\nReserveVT=2\n' \
+        > /usr/lib/systemd/logind.conf.d/anaconda-shell.conf
+
+RUN mkdir -p "$(realpath /root)" && \
+    kernel=$(kernel-install list --json pretty | jq -r '.[] | select(.has_kernel == true) | .version') && \
+    DRACUT_NO_XATTR=1 dracut --force -v --zstd --reproducible --no-hostonly \
+        --add anaconda \
+        "/usr/lib/modules/${kernel}/initramfs.img" "$kernel"
+
+RUN mkdir -p /etc/systemd/user/pipewire.service.d /etc/systemd/user/pipewire.socket.d && \
+    printf '[Unit]\nConditionUser=\n' \
+        > /etc/systemd/user/pipewire.service.d/allowroot.conf && \
+    printf '[Unit]\nConditionUser=\n' \
+        > /etc/systemd/user/pipewire.socket.d/allowroot.conf

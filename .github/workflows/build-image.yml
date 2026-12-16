@@ -1,5 +1,5 @@
 
-name: Build Fedora 45 Bootc Image
+name: Build Fedora 45 Silverblue Installer ISO
 
 on:
   workflow_dispatch:
@@ -18,7 +18,7 @@ jobs:
         with:
           path: repo
 
-      - name: Compose and publish OCI image
+      - name: Compose image and build installer ISO
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_USER: ${{ github.actor }}
@@ -29,19 +29,28 @@ jobs:
             -e GH_TOKEN \
             -e GH_USER \
             fedora:45 \
-            bash -euxo pipefail -c '
-              dnf install -y rpm-ostree skopeo selinux-policy-targeted
+            bash -euo pipefail -c '
+              dnf install -y rpm-ostree image-builder podman skopeo selinux-policy-targeted
 
-              id
-              ls -l /etc/passwd /etc/group /etc/shadow /etc/gshadow
-              grep CapEff /proc/self/status
+              mkdir -p /etc/containers /repo/dist
+              printf "[storage]\ndriver = \"vfs\"\ngraphroot = \"/var/lib/containers/storage\"\nrunroot = \"/run/containers/storage\"\n" \
+                > /etc/containers/storage.conf
 
+              image_ref=ghcr.io/iinfiniiteuniiverse-tech/radhe-radhe-silverblue:latest
+
+              # Package scripts cannot read /etc/gshadow in the nested build sandbox.
               SYSTEMD_SYSUSERS_BYPASS=1 \
               rpm-ostree compose image \
                --initialize \
                --format=ociarchive \
                silverblue.yaml \
                /tmp/radhe-radhe.ociarchive
+
+              skopeo copy \
+                oci-archive:/tmp/radhe-radhe.ociarchive \
+                containers-storage:localhost/radhe-radhe-silverblue:latest
+              podman tag localhost/radhe-radhe-silverblue:latest "$image_ref"
+              rm -f /tmp/radhe-radhe.ociarchive
 
               printf "%s" "$GH_TOKEN" | \
                 skopeo login \
@@ -50,6 +59,27 @@ jobs:
                   ghcr.io
 
               skopeo copy \
-                oci-archive:/tmp/radhe-radhe.ociarchive \
-                docker://ghcr.io/iinfiniiteuniiverse-tech/radhe-radhe-silverblue:latest
+                containers-storage:"$image_ref" \
+                docker://"$image_ref"
+
+              podman build \
+                --build-arg IMAGE_REF="$image_ref" \
+                --tag localhost/radhe-radhe-silverblue-installer:latest \
+                --file iso/Containerfile \
+                .
+
+              image-builder build \
+                --bootc-ref localhost/radhe-radhe-silverblue-installer:latest \
+                --bootc-installer-payload-ref "$image_ref" \
+                --bootc-default-fs btrfs \
+                --output-dir /repo/dist \
+                generic-iso
             '
+
+      - name: Upload installer ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: radhe-radhe-silverblue-f45-x86_64-installer
+          path: repo/dist/
+          if-no-files-found: error
+          retention-days: 14

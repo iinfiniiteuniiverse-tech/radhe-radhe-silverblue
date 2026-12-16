@@ -141,6 +141,15 @@ sudo rpm-ostree rebase ostree-unverified-image:registry:192.168.122.1:5000/fedor
 
 See [URL format for ostree native containers](https://coreos.github.io/rpm-ostree/container/#url-format-for-ostree-native-containers) for details.
 
+## Silverblue installer ISO
+
+Run the **Build Fedora 45 Silverblue Installer ISO** workflow from the GitHub
+Actions tab. It composes and publishes the Silverblue image to GHCR, then builds
+an Anaconda installer ISO with that image embedded as its installation
+payload. Download the `radhe-radhe-silverblue-f45-x86_64-installer` artifact
+from the completed workflow run. The installed system uses the GHCR image
+reference for future updates.
+
 ## Compose Methods and Outputs
 
 There are a few different ways Fedora Atomic Desktop images are currently produced within Fedora's infrastructure.
